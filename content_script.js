@@ -359,7 +359,12 @@ function throttledScan() {
     
     // Scan for Ads
     chrome.storage.local.get(['inspectorActive'], (result) => {
-      if (result.inspectorActive) scanAndHighlight();
+      inspectorActive = !!result.inspectorActive;
+      if (inspectorActive) {
+        scanAndHighlight();
+      } else {
+        clearHighlights();
+      }
     });
   }, 500);
 }

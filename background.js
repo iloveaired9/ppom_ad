@@ -10,6 +10,9 @@ chrome.runtime.onConnect.addListener((port) => {
     port.onDisconnect.addListener(() => {
       console.log('Side panel closed, turning off inspector');
       
+      // Persist the off state
+      chrome.storage.local.set({ inspectorActive: false });
+      
       // 1. Notify all Ppomppu tabs to clear highlights
       chrome.tabs.query({ url: "*://*.ppomppu.co.kr/*" }, (tabs) => {
         tabs.forEach(tab => {
