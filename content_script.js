@@ -101,6 +101,21 @@ chrome.storage.local.get(['inspectorActive'], (result) => {
   inspectorActive = !!result.inspectorActive;
   if (inspectorActive) {
     scanAndHighlight();
+  } else {
+    clearHighlights();
+  }
+});
+
+// Listen for storage changes to sync state across tabs
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.inspectorActive) {
+    inspectorActive = !!changes.inspectorActive.newValue;
+    console.log('Inspector state changed:', inspectorActive);
+    if (inspectorActive) {
+      scanAndHighlight();
+    } else {
+      clearHighlights();
+    }
   }
 });
 

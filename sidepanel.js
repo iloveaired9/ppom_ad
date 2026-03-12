@@ -86,14 +86,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (elements.toggle) elements.toggle.disabled = false;
 
       chrome.storage.local.get(['inspectorActive'], (res) => {
-        if (!window.hasInitialized) {
-          window.hasInitialized = true;
-          setInspectorActive(true);
-        } else {
-          setInspectorActive(true);
+        const initialState = res.inspectorActive !== undefined ? res.inspectorActive : true;
+        setInspectorActive(initialState);
+        if (initialState) {
+          sendMessageToActiveTab({ type: 'REQUEST_STATS' });
         }
-        
-        sendMessageToActiveTab({ type: 'REQUEST_STATS' });
       });
     } catch (err) {
       console.error('Sync failed:', err);
