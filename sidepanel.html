@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 100%;
+      height: 100vh;
+      padding: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      margin: 0;
+      background: #f8f9fa;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 15px 20px;
+      background: white;
+      border-bottom: 1px solid #dee2e6;
+    }
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid #dee2e6;
+      padding: 0 10px;
+    }
+    .tab {
+      padding: 12px 15px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #6c757d;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      color: #4285f4;
+      border-bottom-color: #4285f4;
+    }
+    .tab-content {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #343a40;
+    }
+    .status-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 15px;
+      background: #e9ecef;
+      color: #6c757d;
+      font-weight: bold;
+    }
+    .status-badge.active {
+      background: #d4edda;
+      color: #155724;
+    }
+    .switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: #4285f4;
+    }
+    input:checked + .slider:before {
+      transform: translateX(24px);
+    }
+    .info-card {
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .info-list {
+      font-size: 14px;
+      color: #495057;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .info-list li {
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f3f5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .info-list li:last-child {
+      border-bottom: none;
+    }
+    .label {
+      font-weight: 500;
+    }
+    .count {
+      font-weight: 700;
+      font-size: 16px;
+      color: #4285f4;
+    }
+    .count.red {
+      color: #ff4757;
+    }
+    .tag-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .tag-item {
+      padding: 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      transition: background 0.2s;
+      border: 1px solid transparent;
+      background: #f8f9fa;
+    }
+    .tag-item:hover {
+      background: #e9ecef;
+      border-color: #dee2e6;
+    }
+    .tag-type-icon {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+    .tag-type-google { background: #4285f4; }
+    .tag-type-kakao { background: #ffcc00; }
+    .tag-type-way2g { background: #a55eea; }
+    .tag-type-naver { background: #2db400; }
+    .tag-type-other { background: #ff4757; }
+    
+    .tag-label {
+      flex-grow: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #495057;
+    }
+    .tag-label-container {
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      overflow: hidden;
+    }
+    .fallback-badge {
+      font-size: 10px;
+      color: #6c757d;
+      background: #f1f3f5;
+      padding: 1px 6px;
+      border-radius: 4px;
+      width: fit-content;
+      margin-top: 2px;
+      font-weight: normal;
+    }
+    
+    /* Ppom Link Card Styles */
+    .link-card {
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      padding: 10px;
+      list-style: none;
+      transition: border-color 0.2s;
+    }
+    .link-card:hover {
+      border-color: #4285f4;
+    }
+    .link-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .link-index {
+      background: #4285f4;
+      color: white;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+    }
+    .link-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #343a40;
+      flex-grow: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .link-url-container {
+      background: #f1f3f5;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .link-url {
+      color: #4285f4;
+      text-decoration: none;
+      display: block;
+      overflow-wrap: break-word;
+      margin-bottom: 8px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 5px;
+    }
+    .btn-small {
+      padding: 4px 8px;
+      font-size: 10px;
+      border: 1px solid #dee2e6;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-small:hover {
+      background: #f8f9fa;
+    }
+    .btn-small.success {
+      background: #d4edda;
+      color: #155724;
+      border-color: #c3e6cb;
+    }
+
+    .select-input {
+      width: 100%;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #dee2e6;
+      font-size: 13px;
+    }
+
+    /* Scanning Animation */
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #dee2e6;
+      border-top-color: #4285f4;
+      border-radius: 50%;
+      animation: rotate 0.8s linear infinite;
+      margin-right: 8px;
+    }
+    .loading-state {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #4285f4;
+      font-weight: 600;
+    }
+    
+    .hint {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #adb5bd;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="title">Ppomppu Ad Admin</span>
+    <span id="statusBadge" class="status-badge">...</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="tab-ads">광고</div>
+    <div class="tab" data-tab="tab-links">링크스캔</div>
+    <div class="tab" data-tab="tab-ppom" data-tab-name="뽐링크">뽐링크</div>
+    <div class="tab" data-tab="tab-other">기타</div>
+  </div>
+
+  <!-- Ad Tab Content -->
+  <div id="tab-ads" class="tab-content active">
+    <div class="switch-container" style="margin-bottom: 20px;">
+      <span style="font-weight: 600;">광고 가시화</span>
+      <label class="switch">
+        <input type="checkbox" id="inspectorToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="info-card">
+      <ul class="info-list" id="adList">
+        <li><span class="label">총 광고 수</span> <span id="totalAds" class="count">0</span></li>
+        <li><span class="label">Google Ads</span> <span id="googleAds" class="count">0</span></li>
+        <li><span class="label">Kakao Ads</span> <span id="kakaoAds" class="count" style="color: #f7b731;">0</span></li>
+        <li><span class="label">Way2G Ads</span> <span id="way2gAds" class="count" style="color: #a55eea;">0</span></li>
+        <li><span class="label">Naver Ads</span> <span id="naverAds" class="count" style="color: #2db400;">0</span></li>
+        <li><span class="label">기타 광고 슬롯</span> <span id="otherAds" class="count red">0</span></li>
+      </ul>
+    </div>
+
+    <div class="info-card" style="margin-top: 20px; max-height: 400px; overflow-y: auto;">
+      <div style="font-size: 13px; font-weight: bold; margin-bottom: 10px; padding: 5px; color: #495057; border-bottom: 1px solid #eee;">감지된 태그 리스트</div>
+      <ul class="tag-list" id="adTagList">
+        <!-- Tag items will be injected here -->
+      </ul>
+    </div>
+
+    <div class="hint">
+      * 사이드바를 통해 뽐뿌의 광고 배치를 실시간으로 확인할 수 있습니다.<br>
+      * Google Ads는 <b style="color: #4285f4;">파란색</b>, Kakao Ads는 <b style="color: #f7b731;">노란색</b>, Way2G Ads는 <b style="color: #a55eea;">보라색</b>, Naver Ads는 <b style="color: #2db400;">초록색</b>, 기타 광고는 <b style="color: #ff4757;">빨간색</b>으로 강조됩니다.
+    </div>
+  </div>
+
+  <!-- Ppom Link Tab Content -->
+  <div id="tab-links" class="tab-content">
+    <div class="info-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span style="font-size: 14px; font-weight: bold; color: #343a40;">비정상 링크 스캐너</span>
+        <button id="scanLinksBtn" style="padding: 6px 12px; font-size: 12px; background: #4285f4; color: white; border: none; border-radius: 4px; cursor: pointer;">지금 스캔</button>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 6px;">
+        <span style="font-size: 13px; color: #495057;">자동 스캔 모드</span>
+        <label class="switch">
+          <input type="checkbox" id="autoScanLinksToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <ul class="info-list">
+        <li><span class="label">발견된 링크 수</span> <span id="linkCount" class="count red">0</span></li>
+      </ul>
+    </div>
+
+    <div id="linkScanningState" class="loading-state">
+      <div class="spinner"></div>
+      스캔 중...
+    </div>
+
+    <div id="linkListBox" style="margin-top: 20px; display: none;">
+      <div style="font-size: 13px; font-weight: bold; margin-bottom: 10px; color: #495057;">비정상 링크 리스트 (클릭시 이동)</div>
+      <ul id="linkList" class="tag-list" style="padding: 0; margin: 0;">
+        <!-- Link items will be injected here -->
+      </ul>
+    </div>
+
+    <div id="linkEmptyState" style="text-align: center; padding: 20px; color: #adb5bd; font-size: 13px; display: none;">
+      발견된 비정상 링크가 없습니다.
+    </div>
+
+    <div class="hint">
+      * 보안이 취약한 `http://` 링크나 형식이 잘못된 링크를 찾아냅니다.<br>
+      * 리스트 항목을 클릭하면 해당 위치로 페이지가 스크롤됩니다.
+    </div>
+  </div>
+
+  <!-- Other Tab Content -->
+  <div id="tab-other" class="tab-content">
+    <div class="info-card">
+      <div style="font-size: 14px; font-weight: bold; color: #343a40; margin-bottom: 15px;">일반 설정</div>
+      <ul class="info-list" style="display: block;">
+        <li style="display: block; margin-bottom: 15px;">
+          <div class="label" style="margin-bottom: 8px;">기본 시작 탭</div>
+          <select id="defaultTabSelect" class="select-input">
+            <option value="tab-ads">광고 정보</option>
+            <option value="tab-links">링크스캔</option>
+            <option value="tab-ppom">뽐링크</option>
+          </select>
+        </li>
+        <li>
+          <span class="label">다크 모드 (준비 중)</span>
+          <label class="switch">
+            <input type="checkbox" disabled>
+            <span class="slider"></span>
+          </label>
+        </li>
+      </ul>
+    </div>
+    
+    <div class="info-card" style="margin-top: 20px;">
+      <div style="font-size: 13px; font-weight: bold; color: #495057; margin-bottom: 10px;">익스텐션 정보</div>
+      <div style="font-size: 12px; color: #6c757d; line-height: 1.6;">
+        <b>버전:</b> 1.0.0<br>
+        <b>개발자:</b> iloveaired<br>
+        <b>업데이트:</b> 대체 광고 탐지 및 v1.0.0 통합본
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

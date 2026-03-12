@@ -1,0 +1,503 @@
+// Selector definitions
+const googleAdSelectors = [
+  'ins.adsbygoogle',
+  'iframe[id*="google_ads"]',
+  'div[id*="google_ads"]',
+  'div[data-google-query-id]',
+  'ins[data-ad-client]',
+  'div[data-gpt-slot]',
+  'div[id^="google_ads_iframe"]',
+  'div[id^="gpt_ad"]',
+  'iframe[src*="google_ad.html"]'
+];
+
+const kakaoAdSelectors = [
+  'iframe[src*="kakao_ad"]',
+  'iframe[src*=".ppomppu.co.kr/banner/kakao_ad"]'
+];
+
+const naverAdSelectors = [
+  'div[id*="powerlink"]',
+  'div[class*="powerlink"]',
+  '[id*="powerlink"]',
+  '[class*="powerlink"]'
+];
+
+const otherAdSelectors = [
+  'div[id*="_f_"]',
+  'div[class*="_f_"]',
+  '.ad-container',
+  'div[id*="ad_area"]',
+  'div[id*="ad-"]'
+];
+
+let inspectorActive = false;
+
+// Apply CSS for highlights
+const style = document.createElement('style');
+style.id = 'ad-inspector-styles';
+style.innerHTML = `
+  .ppom-ad-highlight {
+    position: relative !important;
+    outline: 3px solid #ff4757 !important;
+    outline-offset: -3px !important;
+    transition: all 0.3s ease;
+  }
+  .ppom-ad-highlight::after {
+    content: attr(data-ad-info);
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    background: rgba(255, 71, 87, 0.9);
+    color: white;
+    font-size: 11px;
+    padding: 2px 8px;
+    z-index: 100000;
+    pointer-events: none;
+    font-family: sans-serif;
+    font-weight: bold;
+    white-space: nowrap;
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .ppom-ad-google {
+    outline-color: #4285f4 !important;
+  }
+  .ppom-ad-google::after {
+    background: rgba(66, 133, 244, 0.9);
+  }
+  .ppom-ad-kakao {
+    outline-color: #ffcc00 !important;
+  }
+  .ppom-ad-kakao::after {
+    background: rgba(255, 204, 0, 0.9);
+    color: #333;
+  }
+  .ppom-ad-way2g {
+    outline-color: #a55eea !important;
+  }
+  .ppom-ad-way2g::after {
+    background: rgba(165, 94, 234, 0.9);
+  }
+  .ppom-ad-naver {
+    outline-color: #2db400 !important;
+  }
+  .ppom-ad-naver::after {
+    background: rgba(45, 180, 0, 0.9);
+  }
+  .ppom-ad-highlight.pulse {
+    animation: ppom-pulse 1s ease-out;
+  }
+  .http-link-highlight {
+    outline: 3px solid #ff4757 !important;
+    outline-offset: 2px !important;
+    background-color: rgba(255, 71, 87, 0.2) !important;
+    transition: all 0.3s ease;
+    z-index: 10000;
+  }
+  .ppom-link-highlight {
+    outline: 3px solid #f44336 !important;
+    background-color: #ffeb3b80 !important;
+    transition: all 0.3s ease;
+    z-index: 10000;
+  }
+  @keyframes ppom-pulse {
+    0% { transform: scale(1); outline-width: 3px; }
+    50% { transform: scale(1.02); outline-width: 10px; outline-color: #fffa65 !important; }
+    100% { transform: scale(1); outline-width: 3px; }
+  }
+`;
+document.head.appendChild(style);
+
+// Initialize inspector state
+chrome.storage.local.get(['inspectorActive'], (result) => {
+  inspectorActive = !!result.inspectorActive;
+  if (inspectorActive) {
+    scanAndHighlight();
+  }
+});
+
+// Primary Message Listener
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'TOGGLE_INSPECTOR') {
+    inspectorActive = message.active;
+    if (inspectorActive) {
+      scanAndHighlight();
+    } else {
+      clearHighlights();
+    }
+    sendStats();
+  } else if (message.type === 'REQUEST_STATS') {
+    sendStats();
+  } else if (message.type === 'SCROLL_TO_AD') {
+    const el = document.querySelector(`[data-ppom-ad-id="${message.adId}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('pulse');
+      setTimeout(() => el.classList.remove('pulse'), 1000);
+    }
+  } else if (message.action === 'scan_links') {
+    const links = scanForHttpLinks();
+    sendResponse({ links: links });
+  } else if (message.action === 'scroll_to_link') {
+    scrollToLink(message.index);
+  } else if (message.action === 'request_ppom_links') {
+    const links = scanPpomppuLinks();
+    sendResponse({ links: links });
+  } else if (message.action === 'highlight_ppom_link') {
+    highlightPpomppuLink(message.index, true);
+  } else if (message.action === 'remove_ppom_highlight') {
+    highlightPpomppuLink(message.index, false);
+  }
+});
+
+function scanAndHighlight() {
+  if (!inspectorActive) return;
+
+  const allAdElements = [];
+  const addTask = (el, type) => {
+    if (el.offsetWidth > 10 && el.offsetHeight > 10) {
+      allAdElements.push({ el, type });
+    }
+  };
+
+  googleAdSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => addTask(el, 'google'));
+  });
+  kakaoAdSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => addTask(el, 'kakao'));
+  });
+  naverAdSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => addTask(el, 'naver'));
+  });
+  otherAdSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => addTask(el, 'other'));
+  });
+
+  const roots = new Map();
+  const elementsArray = allAdElements.map(o => o.el);
+
+  allAdElements.forEach(item => {
+    const el = item.el;
+    let highest = el;
+    let curr = el.parentElement;
+    while (curr && curr !== document.body) {
+      if (elementsArray.includes(curr)) {
+        highest = curr;
+      }
+      curr = curr.parentElement;
+    }
+
+    if (!roots.has(highest)) {
+      roots.set(highest, { type: item.type });
+    }
+    
+    if (item.type === 'google') roots.get(highest).type = 'google';
+    else if (item.type === 'kakao' && roots.get(highest).type !== 'google') roots.get(highest).type = 'kakao';
+    else if (item.type === 'naver' && !['google', 'kakao'].includes(roots.get(highest).type)) roots.get(highest).type = 'naver';
+
+    const label = extractTagName(highest, roots.get(highest).type);
+    if (label.includes('/26225854,65120695/PPomppu/ppomppu.co.kr/')) {
+      roots.get(highest).type = 'way2g';
+    }
+  });
+
+  clearHighlights();
+  let count = 0;
+  roots.forEach((info, el) => {
+    const dimensions = `${el.offsetWidth}x${el.offsetHeight}`;
+    const name = `${extractTagName(el, info.type)} (${dimensions})`;
+    const adId = `${info.type}-${count++}-${Date.now()}`;
+    highlightElement(el, name, info.type, adId);
+  });
+
+  sendStats();
+}
+
+function extractTagName(el, type) {
+  let name = "";
+  const gptSlot = el.getAttribute('data-gpt-slot');
+  const adClient = el.getAttribute('data-ad-client');
+  const way2gPattern = '/26225854,65120695/PPomppu/ppomppu.co.kr/';
+
+  if (gptSlot) {
+    if (gptSlot.includes(way2gPattern)) name = `Way2G (${gptSlot})`;
+    else name = gptSlot;
+  } else if (adClient) {
+    name = `AdSense (${adClient})`;
+  }
+
+  if (!name && el.id) {
+    if (!el.id.includes('google_ads_iframe') && !el.id.includes('gpt_ad')) {
+      name = el.id;
+    } else if (el.id.includes('google_ads_iframe_/')) {
+      const parts = el.id.split('google_ads_iframe_');
+      if (parts.length > 1) {
+        const slotName = parts[1].replace(/_\d+$/, '');
+        if (slotName.includes(way2gPattern)) name = `Way2G (${slotName})`;
+        else name = slotName;
+      }
+    }
+  }
+
+  if (!name) {
+    const nestedGpt = el.querySelector('[data-gpt-slot]');
+    if (nestedGpt) {
+      const slot = nestedGpt.getAttribute('data-gpt-slot');
+      if (slot.includes(way2gPattern)) name = `Way2G (${slot})`;
+      else name = slot;
+    }
+  }
+
+  if (!name) {
+    const nestedIns = el.querySelector('ins[data-ad-slot]');
+    if (nestedIns) name = `AdSense Slot: ${nestedIns.getAttribute('data-ad-slot')}`;
+  }
+
+  if (!name && (type === 'kakao' || (el.tagName === 'IFRAME' && el.src.includes('kakao_ad')))) {
+    const src = el.src || '';
+    const match = src.match(/kakao_ad_(\d+x\d+)/);
+    const sizeStr = match ? ` ${match[1]}` : '';
+    name = `Kakao AdFit${sizeStr}`;
+  }
+
+  if (!name && el.tagName === 'IFRAME' && el.src.includes('google_ad.html')) {
+    const src = el.src || '';
+    const posMatch = src.match(/pos=([^&]+)/);
+    const posStr = posMatch ? ` (pos: ${posMatch[1]})` : '';
+    name = `Google Ad Wrapper${posStr}`;
+  }
+
+  if (!name && (type === 'naver' || (el.id && el.id.includes('powerlink')) || (el.className && typeof el.className === 'string' && el.className.includes('powerlink')))) {
+    name = 'Naver Powerlink';
+  }
+
+  const fallbackName = type === 'google' ? `Google Ad (${el.offsetWidth}x${el.offsetHeight})` : `Ad Slot (${el.offsetWidth}x${el.offsetHeight})`;
+  let baseName = name || fallbackName;
+
+  // Add Fallback Ad Information
+  const fallbackInfo = getFallbackInfo(el.id || gptSlot || "");
+  if (fallbackInfo) {
+    baseName += ` [대체: ${fallbackInfo}]`;
+  }
+
+  if (type === 'google' || type === 'way2g') {
+    const definedSizes = findGoogleDefinedSizes(el);
+    if (definedSizes) return `${baseName} [GPT: ${definedSizes}]`;
+  }
+
+  return baseName;
+}
+
+const FALLBACK_CONFIG_MAPPING = {
+  'list_f': '728x90 (Iframe)',
+  'list2_f': '728x90 (Iframe)',
+  'view_f': '728x90 (Iframe)',
+  'view_bottom_f': '728x90 (Iframe)',
+  'main_f': '300x250 (Kakao)',
+  'r_banner_f': 'w2g-slot6 (WTG)'
+};
+
+function getFallbackInfo(slotId) {
+  if (!slotId) return null;
+  const matchedKey = Object.keys(FALLBACK_CONFIG_MAPPING).find(key => slotId.includes(key));
+  return matchedKey ? FALLBACK_CONFIG_MAPPING[matchedKey] : null;
+}
+
+function findGoogleDefinedSizes(el) {
+  if (!el.id) return null;
+  const scripts = document.querySelectorAll('script');
+  for (const script of scripts) {
+    const code = script.textContent;
+    if (code.includes('googletag.defineSlot') && code.includes(el.id)) {
+      const size = parseDefineSlot(code, el.id);
+      if (size) return size;
+    }
+  }
+  return null;
+}
+
+function parseDefineSlot(code, targetId) {
+  const regex = /googletag\.defineSlot\s*\(\s*['"][^'"]+['"]\s*,\s*([[\]0-9\s,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g;
+  let match;
+  while ((match = regex.exec(code)) !== null) {
+    if (match[2] === targetId) return match[1].trim();
+  }
+  return null;
+}
+
+function highlightElement(el, label, type, adId) {
+  el.classList.add('ppom-ad-highlight');
+  el.setAttribute('data-ppom-ad-id', adId);
+  el.classList.add(`ppom-ad-${type === 'way2g' ? 'way2g' : type}`);
+  el.setAttribute('data-ad-info', label);
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.ppom-ad-highlight').forEach(el => {
+    el.classList.remove('ppom-ad-highlight', 'ppom-ad-google', 'ppom-ad-kakao', 'ppom-ad-way2g', 'ppom-ad-naver', 'pulse');
+    el.removeAttribute('data-ad-info');
+    el.removeAttribute('data-ppom-ad-id');
+  });
+}
+
+function sendStats() {
+  if (!inspectorActive) {
+    chrome.runtime.sendMessage({ type: 'AD_STATS', total: 0, google: 0, other: 0, ads: [] }).catch(() => {});
+    return;
+  }
+  
+  const adDetails = [];
+  document.querySelectorAll('.ppom-ad-highlight').forEach(el => {
+    let type = 'other';
+    if (el.classList.contains('ppom-ad-google')) type = 'google';
+    else if (el.classList.contains('ppom-ad-kakao')) type = 'kakao';
+    else if (el.classList.contains('ppom-ad-way2g')) type = 'way2g';
+    else if (el.classList.contains('ppom-ad-naver')) type = 'naver';
+
+    adDetails.push({
+      id: el.getAttribute('data-ppom-ad-id'),
+      label: el.getAttribute('data-ad-info'),
+      type: type
+    });
+  });
+
+  chrome.runtime.sendMessage({
+    type: 'AD_STATS',
+    total: adDetails.length,
+    google: adDetails.filter(a => a.type === 'google').length,
+    kakao: adDetails.filter(a => a.type === 'kakao').length,
+    way2g: adDetails.filter(a => a.type === 'way2g').length,
+    naver: adDetails.filter(a => a.type === 'naver').length,
+    other: adDetails.filter(a => a.type === 'other').length,
+    ads: adDetails
+  }).catch(() => {});
+}
+
+// --- Abnormal Link Scanner Logic ---
+let foundHttpLinks = [];
+
+function scanForHttpLinks() {
+  foundHttpLinks = [];
+  const anchors = document.querySelectorAll('a[href]');
+  let logicalIndex = 0;
+  
+  anchors.forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    const trimmedHref = href.trim();
+    
+    const isAbnormal = /^http:\/\//.test(trimmedHref) || 
+                       (/^http:[^\/]/.test(trimmedHref) && !/^https:/.test(trimmedHref));
+
+    if (isAbnormal) {
+      foundHttpLinks.push({
+        index: logicalIndex++,
+        href: href,
+        text: a.innerText.trim() || a.textContent.trim() || '(텍스트 없음)',
+        element: a
+      });
+    }
+  });
+  
+  return foundHttpLinks.map(l => ({ index: l.index, href: l.href, text: l.text }));
+}
+
+function scrollToLink(index) {
+  const linkObj = foundHttpLinks[index];
+  if (linkObj && linkObj.element) {
+    const el = linkObj.element;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('http-link-highlight');
+    setTimeout(() => {
+      el.classList.remove('http-link-highlight');
+    }, 3000);
+  }
+}
+
+// --- Ppomppu Link Decoder Logic ---
+let detectedPpomLinks = [];
+
+function decodePpomUrl(url) {
+  try {
+    if (!url.includes('s.ppomppu.co.kr')) return null;
+    const urlParams = new URLSearchParams(url.split('?')[1]);
+    let target = urlParams.get('target');
+    const encode = urlParams.get('encode');
+
+    if (encode === 'on' && target) {
+      target = target.replace(/ /g, '+');
+      let decodedUrl = atob(target);
+      decodedUrl = decodedUrl.replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#039;/g, "'")
+        .replace(/&nbsp;/g, ' ');
+      return decodedUrl.trim();
+    }
+  } catch (e) { console.error('Decoding error:', e); }
+  return null;
+}
+
+function scanPpomppuLinks() {
+  const links = document.querySelectorAll('a[href*="s.ppomppu.co.kr"]');
+  detectedPpomLinks = [];
+  links.forEach((link, index) => {
+    const decodedUrl = decodePpomUrl(link.href);
+    if (decodedUrl) {
+      link.dataset.ppomIndex = index;
+      detectedPpomLinks.push({
+        index: index,
+        text: link.textContent.trim() || '(텍스트 없음)',
+        originalUrl: link.href,
+        decodedUrl: decodedUrl
+      });
+    }
+  });
+  return detectedPpomLinks;
+}
+
+function highlightPpomppuLink(index, isHighlight) {
+  const link = document.querySelector(`a[data-ppom-index="${index}"]`);
+  if (link) {
+    if (isHighlight) {
+      link.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      link.classList.add('ppom-link-highlight');
+    } else {
+      link.classList.remove('ppom-link-highlight');
+    }
+  }
+}
+
+// Throttled scan
+let scanTimeout = null;
+function throttledScan() {
+  if (scanTimeout) clearTimeout(scanTimeout);
+  scanTimeout = setTimeout(() => {
+    // Notify sidepanel that scan is starting
+    chrome.runtime.sendMessage({ action: 'scan_started' }).catch(() => {});
+    
+    // 1. Scan for Ads
+    chrome.storage.local.get(['inspectorActive'], (result) => {
+      if (result.inspectorActive) scanAndHighlight();
+    });
+    // 2. Scan for Links (if auto-scan enabled)
+    chrome.storage.local.get(['autoScanLinks'], (result) => {
+      if (result.autoScanLinks) {
+        const links = scanForHttpLinks();
+        chrome.runtime.sendMessage({ action: 'links_detected', links: links }).catch(() => {});
+      }
+    });
+    // 3. Scan for Ppomppu Links (always scan or handle via sidepanel)
+    const ppomLinks = scanPpomppuLinks();
+    chrome.runtime.sendMessage({ action: 'ppom_links_detected', links: ppomLinks }).catch(() => {});
+  }, 500);
+}
+
+// Initialization and Observation
+// Trigger scan as soon as possible and on multiple events to ensure coverage
+throttledScan();
+window.addEventListener('load', throttledScan);
+
+const observer = new MutationObserver(throttledScan);
+observer.observe(document.body, { childList: true, subtree: true });
