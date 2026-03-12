@@ -329,15 +329,12 @@
     <span id="statusBadge" class="status-badge">...</span>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" data-tab="tab-ads">광고</div>
-    <div class="tab" data-tab="tab-links">링크스캔</div>
-    <div class="tab" data-tab="tab-ppom" data-tab-name="뽐링크">뽐링크</div>
-    <div class="tab" data-tab="tab-other">기타</div>
+  <div class="header">
+    <span class="title">Ppomppu Ad Admin</span>
+    <span id="statusBadge" class="status-badge">...</span>
   </div>
 
-  <!-- Ad Tab Content -->
-  <div id="tab-ads" class="tab-content active">
+  <div class="tab-content active" style="display: block;">
     <div class="switch-container" style="margin-bottom: 20px;">
       <span style="font-weight: 600;">광고 가시화</span>
       <label class="switch">
@@ -367,80 +364,6 @@
     <div class="hint">
       * 사이드바를 통해 뽐뿌의 광고 배치를 실시간으로 확인할 수 있습니다.<br>
       * Google Ads는 <b style="color: #4285f4;">파란색</b>, Kakao Ads는 <b style="color: #f7b731;">노란색</b>, Way2G Ads는 <b style="color: #a55eea;">보라색</b>, Naver Ads는 <b style="color: #2db400;">초록색</b>, 기타 광고는 <b style="color: #ff4757;">빨간색</b>으로 강조됩니다.
-    </div>
-  </div>
-
-  <!-- Ppom Link Tab Content -->
-  <div id="tab-links" class="tab-content">
-    <div class="info-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <span style="font-size: 14px; font-weight: bold; color: #343a40;">비정상 링크 스캐너</span>
-        <button id="scanLinksBtn" style="padding: 6px 12px; font-size: 12px; background: #4285f4; color: white; border: none; border-radius: 4px; cursor: pointer;">지금 스캔</button>
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 6px;">
-        <span style="font-size: 13px; color: #495057;">자동 스캔 모드</span>
-        <label class="switch">
-          <input type="checkbox" id="autoScanLinksToggle">
-          <span class="slider"></span>
-        </label>
-      </div>
-      <ul class="info-list">
-        <li><span class="label">발견된 링크 수</span> <span id="linkCount" class="count red">0</span></li>
-      </ul>
-    </div>
-
-    <div id="linkScanningState" class="loading-state">
-      <div class="spinner"></div>
-      스캔 중...
-    </div>
-
-    <div id="linkListBox" style="margin-top: 20px; display: none;">
-      <div style="font-size: 13px; font-weight: bold; margin-bottom: 10px; color: #495057;">비정상 링크 리스트 (클릭시 이동)</div>
-      <ul id="linkList" class="tag-list" style="padding: 0; margin: 0;">
-        <!-- Link items will be injected here -->
-      </ul>
-    </div>
-
-    <div id="linkEmptyState" style="text-align: center; padding: 20px; color: #adb5bd; font-size: 13px; display: none;">
-      발견된 비정상 링크가 없습니다.
-    </div>
-
-    <div class="hint">
-      * 보안이 취약한 `http://` 링크나 형식이 잘못된 링크를 찾아냅니다.<br>
-      * 리스트 항목을 클릭하면 해당 위치로 페이지가 스크롤됩니다.
-    </div>
-  </div>
-
-  <!-- Other Tab Content -->
-  <div id="tab-other" class="tab-content">
-    <div class="info-card">
-      <div style="font-size: 14px; font-weight: bold; color: #343a40; margin-bottom: 15px;">일반 설정</div>
-      <ul class="info-list" style="display: block;">
-        <li style="display: block; margin-bottom: 15px;">
-          <div class="label" style="margin-bottom: 8px;">기본 시작 탭</div>
-          <select id="defaultTabSelect" class="select-input">
-            <option value="tab-ads">광고 정보</option>
-            <option value="tab-links">링크스캔</option>
-            <option value="tab-ppom">뽐링크</option>
-          </select>
-        </li>
-        <li>
-          <span class="label">다크 모드 (준비 중)</span>
-          <label class="switch">
-            <input type="checkbox" disabled>
-            <span class="slider"></span>
-          </label>
-        </li>
-      </ul>
-    </div>
-    
-    <div class="info-card" style="margin-top: 20px;">
-      <div style="font-size: 13px; font-weight: bold; color: #495057; margin-bottom: 10px;">익스텐션 정보</div>
-      <div style="font-size: 12px; color: #6c757d; line-height: 1.6;">
-        <b>버전:</b> 1.0.0<br>
-        <b>개발자:</b> iloveaired<br>
-        <b>업데이트:</b> 대체 광고 탐지 및 v1.0.0 통합본
-      </div>
     </div>
   </div>
 
