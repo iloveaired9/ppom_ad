@@ -163,14 +163,3 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, 2000);
 });
-
-  // Initial Sync
-  sync();
-  
-  // Periodic Stats
-  setInterval(() => {
-    if (elements.toggle && elements.toggle.checked) {
-      sendMessageToActiveTab({ type: 'REQUEST_STATS' });
-    }
-  }, 2000);
-});
